@@ -54,7 +54,34 @@ The detector downloads adjusted prices from Yahoo Finance and exports a PNG char
 
 Shock labels describe unusual observations; they are not validated predictive signals or buy/sell recommendations.
 
-## 3. Systematic Momentum Backtest
+## 3. Cross-Asset Risk and Multivariate Anomaly Detection
+
+This module studies how equity, FX, volatility and commodity markets interact. Unlike a single-asset Z-score, it detects unusual joint market movements.
+
+![Synthetic cross-asset correlation illustration](cross_asset_risk_demo.svg)
+
+The illustration shows a correlation matrix and changing US/EU equity correlation on 360 simulated sessions. It is a separate synthetic example, not historical market data or the exact four-panel script output.
+
+| Analysis | Method | Interpretation |
+|---|---|---|
+| Correlation heatmap | Pearson correlation of daily log returns | Identifies historically related or opposing assets |
+| Rolling correlation | 60-session rolling Pearson correlation | Reveals changing diversification relationships |
+| Multivariate anomaly score | Rolling Mahalanobis distance with 10% diagonal covariance shrinkage | Measures unusual joint returns |
+| Adaptive alert | 95th percentile of preceding 60 anomaly scores | Flags unusual observations relative to recent history |
+| PCA | Eigenvalues of full-sample correlation matrix | Measures concentration of standardized return variance |
+
+The anomaly distance is the square root of (r − μ)ᵀ Σ⁻¹ (r − μ). Mean and covariance use only observations before the scored session; the alert threshold also excludes the current score. Covariance shrinkage reduces numerical instability. PCA and the full-sample heatmap are descriptive, not predictive. Alerts require two rolling windows of warm-up data. Different market closing times and missing sessions can affect measured correlations.
+
+### Run the analysis
+
+```bash
+python cross_asset_risk.py --period 3y --window 60 --show
+python cross_asset_risk.py --demo --show
+```
+
+Historical mode downloads five assets from Yahoo Finance (US and European equities, VIX, EUR/USD and gold). Demo mode uses reproducible synthetic returns without network access. The script exports a four-panel SVG dashboard and a CSV of daily anomaly distances, thresholds, alerts and rolling correlations to `outputs/`. Alerts describe statistical unusualness, not forecasts or trading recommendations.
+
+## 4. Systematic Momentum Backtest
 
 A five-year S&P 500 momentum strategy takes long exposure when 20-day momentum is positive and short exposure when it is negative. Positions are shifted by one session to avoid using the current signal for the current return. The implementation models transaction costs of five basis points per unit of turnover.
 
@@ -72,7 +99,7 @@ A five-year S&P 500 momentum strategy takes long exposure when 20-day momentum i
 
 These are the previously documented results, not a newly verified run. Historical performance is not a forecast. The backtest is an educational baseline and requires further validation, including warm-up handling and execution assumptions.
 
-## 4. FX Hedging | Corporate Treasury
+## 5. FX Hedging | Corporate Treasury
 
 A hypothetical forward hedge for a USD 10 million receivable at 1.10 USD per EUR, assuming full hedging, no fees and no discounting.
 
@@ -80,7 +107,7 @@ A hypothetical forward hedge for a USD 10 million receivable at 1.10 USD per EUR
 
 The unhedged EUR value changes with the settlement exchange rate, while the fully hedged value remains fixed under the assumptions. The hedge reduces downside exposure but sacrifices favorable FX upside.
 
-## 5. LVMH | Reported Financial History
+## 6. LVMH | Reported Financial History
 
 ![LVMH reported group and selective retailing revenue](lvmh_financial_history.svg)
 
@@ -102,6 +129,8 @@ python trading_signals.py --ticker MC.PA --period 2y --show
 
 | File | Role |
 |---|---|
+| `cross_asset_risk.py` | Rolling correlations, PCA and multivariate anomaly monitoring |
+| `cross_asset_risk_demo.svg` | Synthetic correlation illustration |
 | `main.py` | Cross-asset monitoring and momentum backtest |
 | `trading_signals.py` | Configurable anomaly detection and chart/CSV export |
 | `trading_signal_detection_example.svg` | Synthetic signal visualization |
@@ -113,7 +142,7 @@ python trading_signals.py --ticker MC.PA --period 2y --show
 
 ## Research roadmap
 
-- Cross-asset rolling correlations and regime analysis.
+- Extend rolling correlations to additional asset pairs and market regime classification.
 - Out-of-sample validation of trading signals.
 - Unsupervised multivariate anomaly detection (Isolation Forest).
 - Portfolio risk analysis and interactive visualization.
