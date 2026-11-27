@@ -1,126 +1,123 @@
-# Cross-Asset Quant Market Monitor
+# Cross-Asset Quant Monitor
 
-A Python-based quantitative market monitoring tool computing key market indicators across equity, volatility and FX markets.
+A Python quantitative research project for cross-asset market monitoring, statistical signal detection, systematic backtesting and FX risk analysis.
 
-## Objective
+## Project overview
 
-The project provides a simple cross-asset quantitative framework for analyzing market dynamics using historical price data.
+The framework transforms historical market prices into interpretable quantitative indicators, identifies unusual market movements and evaluates a simple systematic trading strategy against a benchmark.
 
-It currently computes four indicators:
+**Research workflow:** Market data → Feature engineering → Signal detection → Backtesting → Risk assessment
 
-- Daily log returns
-- 20-day momentum
-- 20-day annualized realized volatility
-- Z-score of daily returns
+## Market universe
 
-The project is designed as an introductory quantitative framework that can be progressively extended toward systematic signal generation and backtesting.
+| Asset class | Instrument | Yahoo Finance ticker |
+|---|---|---|
+| Equity | S&P 500 | `^GSPC` |
+| Equity | Euro Stoxx 50 | `^STOXX50E` |
+| Volatility | VIX | `^VIX` |
+| FX | EUR/USD | `EURUSD=X` |
 
-## Markets Covered
+The standalone signal detector also accepts other supported tickers, including LVMH, gold and the Nasdaq 100.
 
-| Asset Class | Market |
+## 1. Quantitative market indicators
+
+| Indicator | Definition | Purpose |
+|---|---|---|
+| Daily log return | ln(P(t)/P(t−1)) | Daily market movement |
+| 20-day momentum | P(t)/P(t−20) − 1 | Directional trend |
+| Annualized realized volatility | std(last 20 log returns) × √252 | Market risk |
+| Return Z-score | (return − rolling mean) / rolling standard deviation | Statistical anomaly detection |
+
+Run the cross-asset monitor with `python main.py`.
+
+## 2. Trading Signal Detection
+
+The standalone detector calculates the return Z-score using the previous 20 daily returns, excluding the current observation. Momentum and realized volatility provide additional market context.
+
+| Condition (default) | Classification |
 |---|---|
-| Equity | S&P 500 |
-| Equity | Euro Stoxx 50 |
-| Volatility | VIX |
-| FX | EUR/USD |
+| Z ≥ +2 | Upward shock |
+| −2 < Z < +2 | Normal movement |
+| Z ≤ −2 | Downward shock |
 
-## Quantitative Indicators
+![Trading signal detection: price, anomaly markers, Z-score, momentum and volatility](trading_signal_detection_example.svg)
 
-### 1D Log Return
+**Illustrative visualization — synthetic prices, not historical market observations.** The chart uses 120 simulated sessions, a 20-session window and thresholds of ±2. Green and red markers identify upward and downward shocks respectively. The lower panels show the return Z-score, momentum and annualized volatility. This illustration is separate from the live-data script output.
 
-Measures the continuously compounded daily return:
+### Run on historical market data
 
-`r(t) = ln(P(t) / P(t-1))`
-
-### 20D Momentum
-
-Measures the price performance over the previous 20 trading days:
-
-`Momentum(20D) = P(t) / P(t-20) - 1`
-
-### 20D Realized Volatility
-
-Measures the annualized standard deviation of daily log returns over a 20-day rolling window:
-
-`Vol(20D) = std(r) × sqrt(252)`
-
-### Z-Score
-
-Measures how unusual the latest daily return is relative to its recent 20-day distribution:
-
-`Z = (r(t) - mean(r)) / std(r)`
-
-## LVMH | Actual Reported Financial Data
-
-The charts below use **real published LVMH financial data**, not hypothetical company performance or simulated market prices. They highlight long-term revenue development and the resilience of Selective Retailing revenues without concealing periods of decline.
-
-![LVMH actual annual group and selective retailing revenue](lvmh_financial_history.svg)
-
-- **Group revenue (2016–2025):** EUR 37.6bn in 2016, a peak of EUR 86.15bn in 2023, and EUR 80.81bn in 2025. The graph retains the 2020 disruption and the more recent decline.
-- **Selective Retailing revenue (2023–2025):** EUR 17.89bn, EUR 18.26bn, and EUR 18.35bn, respectively, highlighting revenue growth in that business group.
-- **Sources:** [LVMH investor key figures](https://www.lvmh.com/en/investors/key-figures) (2023–2025); [historical group revenue figures](https://pea.fr/societes/lvmh/) (2016–2022). Financial reporting data, not a stock-price comparison.
-
-## FX Hedging Scenario | Corporate Treasury
-
-A hypothetical treasury case study illustrating how a USD/EUR forward hedge can stabilize the EUR value of future USD receivables. Assumptions: USD 10 million receivable, 1.10 USD/EUR forward rate, full hedge, and no fees or discounting. This is not actual LVMH hedging data.
-
-![Illustrative USD FX hedging scenario](fx_hedging_scenario.svg)
-
-The blue curve varies with the settlement EUR/USD rate, while the green line shows the fixed EUR value after the illustrative forward hedge. Hedging reduces downside FX exposure but also removes potential upside from favorable currency moves.
-
-## Example Output
-
-```text
-Asset              1D Ret    20D Mom    20D Vol       Z
----------------------------------------------------------
-S&P 500            -0.38%     -0.50%      8.30%   -0.67
-Euro Stoxx 50       0.16%     -2.01%      8.07%    0.52
-VIX                  1.46%     -2.48%     78.44%    0.32
-EUR/USD              0.31%      0.84%      4.37%    0.97
+```bash
+python trading_signals.py --ticker "^GSPC" --period 1y --window 20 --threshold 2 --show
 ```
 
-## Backtest
+The detector downloads adjusted prices from Yahoo Finance and exports a PNG chart and a CSV of daily signals to `outputs/`. Change the ticker, period, window or threshold to customize the analysis. Omit `--show` for headless execution.
 
-A simple 20-day momentum strategy is tested on the S&P 500 over a 5-year period.
+Shock labels describe unusual observations; they are not validated predictive signals or buy/sell recommendations.
 
-The strategy uses the following rule:
+## 3. Systematic Momentum Backtest
 
-- Long exposure when 20-day momentum is positive
-- Short exposure when 20-day momentum is negative
+A five-year S&P 500 momentum strategy takes long exposure when 20-day momentum is positive and short exposure when it is negative. Positions are shifted by one session to avoid using the current signal for the current return. The implementation models transaction costs of five basis points per unit of turnover.
 
-The signal is shifted by one trading day to avoid look-ahead bias.
+![Momentum strategy versus S&P 500 benchmark](momentum_backtest.png)
 
-### Performance Metrics
-
-Current backtest results:
+### Previously recorded results
 
 | Metric | Result |
 |---|---:|
-| Annualized Return | 5.21% |
-| Annualized Volatility | 17.06% |
-| Sharpe Ratio | 0.31 |
-| Maximum Drawdown | -15.35% |
-| Hit Ratio | 51.59% |
+| Annualized arithmetic return | 5.21% |
+| Annualized volatility | 17.06% |
+| Sharpe ratio (zero risk-free rate) | 0.31 |
+| Maximum drawdown | −15.35% |
+| Hit ratio | 51.59% |
 
-### Strategy vs Benchmark
+These are the previously documented results, not a newly verified run. Historical performance is not a forecast. The backtest is an educational baseline and requires further validation, including warm-up handling and execution assumptions.
 
-![Momentum Backtest](momentum_backtest.png)
+## 4. FX Hedging | Corporate Treasury
 
-The strategy is compared against a passive S&P 500 Buy & Hold benchmark.
+A hypothetical forward hedge for a USD 10 million receivable at 1.10 USD per EUR, assuming full hedging, no fees and no discounting.
 
-The objective is not to optimize performance, but to illustrate a simple quantitative research workflow:
+![Illustrative USD receivable hedge](fx_hedging_scenario.svg)
 
-`Signal -> Backtest -> Risk Metrics -> Benchmark Comparison`
+The unhedged EUR value changes with the settlement exchange rate, while the fully hedged value remains fixed under the assumptions. The hedge reduces downside exposure but sacrifices favorable FX upside.
 
+## 5. LVMH | Reported Financial History
 
-## Trading Signal Detection
+![LVMH reported group and selective retailing revenue](lvmh_financial_history.svg)
 
-Run the standalone detector using historical adjusted prices from Yahoo Finance:
+The chart shows reported financial data rather than simulated prices: group revenue rose from EUR 37.6bn in 2016 to EUR 86.15bn in 2023 before declining to EUR 80.81bn in 2025. Selective Retailing revenue was EUR 17.89bn, 18.26bn and 18.35bn in 2023–2025 respectively.
+
+Sources: [LVMH investor key figures](https://www.lvmh.com/en/investors/key-figures) and [historical group revenue](https://pea.fr/societes/lvmh/).
+
+## Getting started
 
 ```bash
-python trading_signals.py --ticker '^GSPC' --period 1y --window 20 --threshold 2 --show
+git clone https://github.com/maximilien-ngo/cross-asset-quant-monitor.git
+cd cross-asset-quant-monitor
+pip install -r requirements.txt
+python main.py
+python trading_signals.py --ticker MC.PA --period 2y --show
 ```
 
-The return Z-score compares the current log return with the previous rolling window (excluding the current return). Positive and negative threshold breaches are flagged as upward and downward shocks. Rolling momentum and annualized volatility provide context. Shock labels are descriptive, not buy/sell recommendations or validated predictive signals.
+## Repository structure
 
-The script exports a three-panel PNG and a CSV of daily indicators and signal labels to `outputs/`. Omit `--show` for headless execution. Change the ticker, lookback period, window and threshold to analyze other markets.
+| File | Role |
+|---|---|
+| `main.py` | Cross-asset monitoring and momentum backtest |
+| `trading_signals.py` | Configurable anomaly detection and chart/CSV export |
+| `trading_signal_detection_example.svg` | Synthetic signal visualization |
+| `momentum_backtest.png` | Previously generated backtest chart |
+| `fx_hedging_scenario.py` | FX hedge scenario |
+| `fx_hedging_scenario.svg` | FX hedge visualization |
+| `lvmh_financial_history.svg` | Reported LVMH revenue visualization |
+| `requirements.txt` | Python dependencies |
+
+## Research roadmap
+
+- Cross-asset rolling correlations and regime analysis.
+- Out-of-sample validation of trading signals.
+- Unsupervised multivariate anomaly detection (Isolation Forest).
+- Portfolio risk analysis and interactive visualization.
+
+**Technology:** Python · NumPy · pandas · Matplotlib · yfinance
+
+This project is intended for quantitative finance research and education.
