@@ -77,6 +77,8 @@ S&P 500            -0.38%     -0.50%      8.30%   -0.67
 Euro Stoxx 50       0.16%     -2.01%      8.07%    0.52
 VIX                  1.46%     -2.48%     78.44%    0.32
 EUR/USD              0.31%      0.84%      4.37%    0.97
+```
+
 ## Backtest
 
 A simple 20-day momentum strategy is tested on the S&P 500 over a 5-year period.
@@ -110,3 +112,15 @@ The objective is not to optimize performance, but to illustrate a simple quantit
 
 `Signal -> Backtest -> Risk Metrics -> Benchmark Comparison`
 
+
+## Trading Signal Detection
+
+Run the standalone detector using historical adjusted prices from Yahoo Finance:
+
+```bash
+python trading_signals.py --ticker '^GSPC' --period 1y --window 20 --threshold 2 --show
+```
+
+The return Z-score compares the current log return with the previous rolling window (excluding the current return). Positive and negative threshold breaches are flagged as upward and downward shocks. Rolling momentum and annualized volatility provide context. Shock labels are descriptive, not buy/sell recommendations or validated predictive signals.
+
+The script exports a three-panel PNG and a CSV of daily indicators and signal labels to `outputs/`. Omit `--show` for headless execution. Change the ticker, lookback period, window and threshold to analyze other markets.
